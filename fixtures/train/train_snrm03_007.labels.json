@@ -1,0 +1,63 @@
+{
+  "capture_id": "train_snrm03_007",
+  "snr_slice_db": -3,
+  "channels": {
+    "ch0": {
+      "occupied": true,
+      "snr_db": -3,
+      "signal_type": "qpsk",
+      "bandwidth_hz": 59052,
+      "bursty": true
+    },
+    "ch1": {
+      "occupied": false,
+      "snr_db": null,
+      "signal_type": null,
+      "bandwidth_hz": null,
+      "bursty": false
+    },
+    "ch2": {
+      "occupied": false,
+      "snr_db": null,
+      "signal_type": null,
+      "bandwidth_hz": null,
+      "bursty": false
+    },
+    "ch3": {
+      "occupied": false,
+      "snr_db": null,
+      "signal_type": null,
+      "bandwidth_hz": null,
+      "bursty": false
+    },
+    "ch4": {
+      "occupied": false,
+      "snr_db": null,
+      "signal_type": null,
+      "bandwidth_hz": null,
+      "bursty": false
+    },
+    "ch5": {
+      "occupied": false,
+      "snr_db": null,
+      "signal_type": null,
+      "bandwidth_hz": null,
+      "bursty": false
+    },
+    "ch6": {
+      "occupied": true,
+      "snr_db": -3,
+      "signal_type": "qpsk",
+      "bandwidth_hz": 77014,
+      "bursty": false
+    },
+    "ch7": {
+      "occupied": false,
+      "snr_db": null,
+      "signal_type": null,
+      "bandwidth_hz": null,
+      "bursty": false
+    }
+  },
+  "impairments": null
+}

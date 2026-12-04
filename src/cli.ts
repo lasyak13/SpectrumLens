@@ -1,0 +1,240 @@
+// SpectrumLens command line. Run `npm run help` for the list of commands.
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { SpectrumLensError, fail } from "./errors.ts";
+import { loadSignalWindow, windowKey, type SignalWindow } from "./dsp/window.ts";
+import { loadCapture } from "./io/capture.ts";
+import { generateFixtures, loadLabels, verifyFixtures } from "./io/fixtures.ts";
+import { readTextFile } from "./io/text.ts";
+import { DEFAULT_TARGET_PFA, runAcceptance, writeAcceptance } from "./eval/acceptance.ts";
+import { gate, loadEvolutionData, readHistory, recordDecision, rollback, scoreWindow } from "./evolve/gate.ts";
+import { searchRound } from "./evolve/search.ts";
+import { buildEvidence, buildPrompt, checkReply, parseProposal, trainedDetectors, type Evidence } from "./cordis/evidence.ts";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const WINDOW_FILE = join(ROOT, "signal_window.json");
+
+const HELP = `SpectrumLens: explain recorded radio signals with evidence
+
+  npm run verify                         check every fixture against its SHA-256 manifest
+  npm run fixtures                       regenerate the offline I/Q fixtures (deterministic)
+  npm run analyze -- <capture>           detect occupied channels in one capture
+  npm run benchmark                      acceptance evidence: Pd / Pfa per SNR slice (held-out test split)
+  npm run evolve                         let SpectrumLens evolve its signal window (gated on the dev split)
+  npm run cordis:prompt -- <capture>     write the evidence prompt for the Cordis harness
+  npm run cordis:check -- <reply> <evidence.json> [labels.json]
+                                         check a Cordis reply against the harness's success test
+  npm run propose -- <reply-or-window>   send a proposed signal window through the gate
+  npm run rollback                       undo the last accepted signal-window change
+  npm run history                        show the evolution history
+  npm test                               run the automated test suite
+
+Options: --channels N (captures without a channel plan), --pfa 0.05, --rounds 3, --dry-run`;
+
+const { values: opt, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    channels: { type: "string" },
+    pfa: { type: "string" },
+    rounds: { type: "string" },
+    "dry-run": { type: "boolean" },
+    source: { type: "string" },
+    help: { type: "boolean" },
+  },
+});
+const [cmd, ...args] = positionals;
+
+const targetPfa = (): number => {
+  const p = opt.pfa === undefined ? DEFAULT_TARGET_PFA : Number(opt.pfa);
+  if (!(p > 0 && p < 0.5)) fail("PFA", `--pfa must be between 0 and 0.5, got ${opt.pfa}`);
+  return p;
+};
+const channelsOpt = (): number | undefined => {
+  if (opt.channels === undefined) return undefined;
+  const n = Number(opt.channels);
+  if (!Number.isInteger(n) || n < 1 || n > 256) fail("CHANNEL_PLAN", `--channels must be an integer from 1 to 256, got ${opt.channels}`);
+  return n;
+};
+const need = (x: string | undefined, what: string): string => {
+  if (!x) fail("USAGE", `missing ${what}. Run: npm run help`);
+  if (!existsSync(x)) fail("FILE_MISSING", `file not found: ${x}`);
+  return x;
+};
+const pct = (v: number | null) => (v === null ? "n/a" : `${(v * 100).toFixed(1)}%`);
+const fmtWin = (w: SignalWindow) => `${w.window_type}, size ${w.window_size}, hop ${w.hop_size}`;
+
+function analyze(path: string): Evidence {
+  const win = loadSignalWindow(WINDOW_FILE);
+  const capture = loadCapture(path, { numChannels: channelsOpt() });
+  return buildEvidence(capture, win, trainedDetectors(ROOT, win, targetPfa()));
+}
+
+function saveEvidence(ev: Evidence): string {
+  mkdirSync(join(ROOT, "runs"), { recursive: true });
+  const p = join("runs", `evidence_${ev.capture.capture_id}.json`);
+  writeFileSync(join(ROOT, p), JSON.stringify(ev, null, 2) + "\n");
+  return p;
+}
+
+function printEvidence(ev: Evidence): void {
+  console.log(`Capture ${ev.capture.capture_id}: ${ev.capture.num_samples} samples at ${ev.capture.sample_rate_hz / 1e6} MS/s (${ev.capture.duration_ms} ms)`);
+  console.log(`Signal window: ${fmtWin(ev.signal_window)}; ${ev.analysis.num_frames} frames; noise floor ${ev.analysis.noise_floor_db_per_hz} dB/Hz`);
+  console.log(`Thresholds calibrated for ${pct(ev.calibration.target_pfa)} false alarms on the train split\n`);
+  console.table(
+    ev.channels.map((c) => ({
+      channel: c.channel_id,
+      "freq (MHz)": c.center_freq_mhz ?? `${c.center_offset_khz} kHz off`,
+      "SNR (dB)": c.snr_db,
+      "peak (dB)": c.peak_snr_db,
+      flatness: c.spectral_flatness,
+      energy: c.energy.occupied ? "OCCUPIED" : "-",
+      learned: c.learned.occupied ? "OCCUPIED" : "-",
+      "learned prob": c.learned.probability,
+    }))
+  );
+  if (ev.summary.disagreements.length) console.log(`Detectors disagree on: ${ev.summary.disagreements.join(", ")}`);
+  for (const w of ev.warnings) console.log(`Warning: ${w}`);
+}
+
+function main(): void {
+  if (!cmd || opt.help || cmd === "help") {
+    console.log(HELP);
+    return;
+  }
+  switch (cmd) {
+    case "verify": {
+      const v = verifyFixtures(join(ROOT, "fixtures"));
+      if (!v.ok) {
+        console.error(`FAIL: ${v.problems.length} problem(s)\n  ${v.problems.slice(0, 20).join("\n  ")}`);
+        process.exitCode = 1;
+      } else console.log(`OK: ${v.checked} fixture files match the manifest (fixtures sha256 ${v.fixturesHash.slice(0, 16)}...)`);
+      return;
+    }
+    case "fixtures": {
+      const r = generateFixtures(join(ROOT, "fixtures"));
+      console.log(`Generated ${r.files} fixture files (fixtures sha256 ${r.manifestHash.slice(0, 16)}...)`);
+      return;
+    }
+    case "analyze": {
+      const ev = analyze(need(args[0], "capture file"));
+      printEvidence(ev);
+      console.log(`\nEvidence saved to ${saveEvidence(ev)}`);
+      return;
+    }
+    case "benchmark": {
+      const win = loadSignalWindow(WINDOW_FILE);
+      console.log(`Running acceptance benchmark with ${fmtWin(win)} ...`);
+      const rep = runAcceptance(ROOT, win, targetPfa());
+      const files = writeAcceptance(ROOT, rep);
+      console.table(
+        rep.results.slices.map((s) => ({
+          "SNR (dB)": s.snr_slice_db,
+          "energy Pd": pct(s.energy.pd.value),
+          "learned Pd": pct(s.learned.pd.value),
+          "energy Pfa": pct(s.energy.pfa.value),
+          "learned Pfa": pct(s.learned.pfa.value),
+        }))
+      );
+      for (const c of rep.checks) console.log(`${c.passed ? "PASS" : "FAIL"}  ${c.description} (${c.detail})`);
+      console.log(`\nOverall: ${rep.passed ? "PASS" : "FAIL"}. Report written to ${files.join(", ")}`);
+      if (!rep.passed) process.exitCode = 1;
+      return;
+    }
+    case "evolve": {
+      const pfa = targetPfa();
+      const rounds = opt.rounds === undefined ? 3 : Number(opt.rounds);
+      if (!Number.isInteger(rounds) || rounds < 1 || rounds > 10) fail("USAGE", "--rounds must be 1 to 10");
+      const data = loadEvolutionData(ROOT);
+      let current = scoreWindow(data, loadSignalWindow(WINDOW_FILE), pfa);
+      console.log(`Dev score = mean Pd over SNR slices and both detectors, at a matched ${pct(pfa)} false-alarm rate.`);
+      console.log(`Start: ${fmtWin(current.window)}  dev score ${current.objective.toFixed(4)}`);
+      for (let r = 1; r <= rounds; r++) {
+        const res = searchRound(data, current, pfa, r);
+        const d = res.decision;
+        console.log(`Round ${r}: tried ${res.evaluated} windows; best ${fmtWin(d.candidate.window)} (dev score ${d.candidate.objective.toFixed(4)})`);
+        console.log(`  ${d.accepted ? "ACCEPTED" : "REJECTED"}: ${d.reason}`);
+        if (opt["dry-run"]) break;
+        recordDecision(ROOT, "auto", d);
+        if (!d.accepted) break;
+        current = d.candidate;
+      }
+      console.log(opt["dry-run"] ? "Dry run: nothing changed." : `Signal window is now: ${fmtWin(loadSignalWindow(WINDOW_FILE))} (history in evolution/history.jsonl)`);
+      return;
+    }
+    case "propose": {
+      const pfa = targetPfa();
+      const prop = parseProposal(readTextFile(need(args[0], "reply or window file")));
+      if (!prop.window) {
+        console.log("The reply proposes no signal-window change (proposed_signal_window is null). Nothing to do.");
+        return;
+      }
+      if (prop.reason) console.log(`Proposal reason: ${prop.reason}`);
+      const data = loadEvolutionData(ROOT);
+      const d = gate(scoreWindow(data, loadSignalWindow(WINDOW_FILE), pfa), scoreWindow(data, prop.window, pfa));
+      console.log(`Current : ${fmtWin(d.current.window)}  dev score ${d.current.objective.toFixed(4)}`);
+      console.log(`Proposed: ${fmtWin(d.candidate.window)}  dev score ${d.candidate.valid ? d.candidate.objective.toFixed(4) : "invalid"}`);
+      console.log(`${d.accepted ? "ACCEPTED" : "REJECTED"}: ${d.reason}`);
+      if (!opt["dry-run"]) {
+        const src = opt.source === "manual" ? "manual" : "cordis";
+        recordDecision(ROOT, src, d);
+        console.log(d.accepted ? "signal_window.json updated. Run npm run benchmark for fresh acceptance evidence." : "signal_window.json unchanged.");
+      }
+      return;
+    }
+    case "rollback": {
+      const e = rollback(ROOT, loadSignalWindow(WINDOW_FILE));
+      console.log(e ? `Rolled back to ${fmtWin(e.to)}` : "Nothing to roll back: no accepted changes in the history.");
+      return;
+    }
+    case "history": {
+      const h = readHistory(ROOT);
+      if (!h.length) console.log("No evolution history yet.");
+      for (const e of h)
+        console.log(`${e.time}  ${e.source.padEnd(8)} ${e.accepted ? "ACCEPTED" : "rejected"}  ${windowKey(e.from)} -> ${windowKey(e.to)}  ${e.reason}`);
+      return;
+    }
+    case "cordis:prompt": {
+      const ev = analyze(need(args[0], "capture file"));
+      const evPath = saveEvidence(ev);
+      const promptPath = join("runs", `cordis_prompt_${ev.capture.capture_id}.txt`);
+      writeFileSync(join(ROOT, promptPath), buildPrompt(ev));
+      const replyPath = join("runs", `cordis_reply_${ev.capture.capture_id}.txt`);
+      printEvidence(ev);
+      console.log(`\nEvidence: ${evPath}\nPrompt:   ${promptPath}\n`);
+      const ps = (p: string) => ".\\" + p.split("/").join("\\");
+      console.log("Next, in PowerShell (from the SpectrumLens folder):");
+      console.log(`  cordis-agent (Get-Content -Raw ${ps(promptPath)}) | Out-File -Encoding utf8 ${ps(replyPath)}`);
+      console.log(`  npm run cordis:check -- ${ps(replyPath)} ${ps(evPath)}`);
+      console.log("On macOS/Linux:");
+      console.log(`  cordis-agent "$(cat ${promptPath.split("\\").join("/")})" > ${replyPath.split("\\").join("/")}`);
+      return;
+    }
+    case "cordis:check": {
+      const reply = readTextFile(need(args[0], "Cordis reply file"));
+      const ev = JSON.parse(readTextFile(need(args[1], "evidence JSON"))) as Evidence;
+      const labels = args[2] ? loadLabels(need(args[2], "labels file")) : undefined;
+      const res = checkReply(reply, ev, labels);
+      console.log(`Success test (${res.channels_checked} channels): ${res.passed ? "PASS" : "FAIL"}`);
+      for (const p of res.problems) console.log(`  - ${p}`);
+      if (res.vs_labels) {
+        const v = res.vs_labels;
+        console.log(`Against ground truth: Pd ${pct(v.pd)}, Pfa ${pct(v.pfa)} (tp ${v.tp}, fn ${v.fn}, fp ${v.fp}, tn ${v.tn})`);
+      }
+      if (!res.passed) process.exitCode = 1;
+      return;
+    }
+    default:
+      fail("USAGE", `unknown command ${JSON.stringify(cmd)}. Run: npm run help`);
+  }
+}
+
+try {
+  main();
+} catch (e) {
+  if (e instanceof SpectrumLensError) {
+    console.error(`Error [${e.code}]: ${e.message}`);
+    process.exitCode = 2;
+  } else throw e;
+}

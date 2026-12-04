@@ -1,0 +1,618 @@
+{
+  "harness": {
+    "name": "SpectrumLens",
+    "purpose": "Explain recorded radio signals with evidence",
+    "first_demo": "Detect occupied bands in offline recordings",
+    "acceptance_evidence": "Detection and false alarm rates on labelled SNR slices",
+    "graduate_extension": "Compare a learned detector with energy detection",
+    "starting_tools": "DSP library and offline I/Q fixtures",
+    "input": "Recorded or synthetic I/Q samples and sample rate",
+    "editable_unit": "Signal window",
+    "provenance": "Wireless emso and catalog extension"
+  },
+  "provenance": {
+    "fixtures_sha256": "59815681561fadfeeb84e27621c2c7b3d396a96c427ab8439479586da66599c4",
+    "code_sha256": "3804396490689adc7cb75eb1003cbc9eb79ab198c4e858789e1a3f04e64aaa09",
+    "signal_window": {
+      "window_size": 256,
+      "hop_size": 128,
+      "window_type": "hann"
+    },
+    "signal_window_sha256": "aaa0acaa74d7f8ffd5e453a67e68f9d8b8575e5b36f7aeaabf8c7f304b995935",
+    "generator_version": "1.0.0",
+    "node_version": "v26.14.0",
+    "calibration_split": "train",
+    "evaluation_split": "test",
+    "target_pfa": 0.05
+  },
+  "calibration": {
+    "energy_threshold_db": 0.6056,
+    "learned_threshold_logit": -0.5356
+  },
+  "learned_model": {
+    "kind": "logistic_regression",
+    "features": [
+      "snr_db",
+      "peak_snr_db",
+      "crest_db",
+      "spectral_flatness",
+      "temporal_cv",
+      "occupied_fraction"
+    ],
+    "mean": [
+      1.4090907152710848,
+      3.8136424924035586,
+      2.4045517771324727,
+      0.9139661158578513,
+      0.2772332383517952,
+      0.07631249999999999
+    ],
+    "std": [
+      1.95922317940186,
+      4.265862019725415,
+      2.5347675721909213,
+      0.1654789575214194,
+      0.0674441201757485,
+      0.15347280652855078
+    ],
+    "weights": [
+      5.000847441981395,
+      3.987938548898353,
+      2.846106856861174,
+      -0.5468406127086125,
+      0.07323579043757729,
+      0.2553665251633977
+    ],
+    "bias": 5.160518197031141,
+    "l2": 0.001,
+    "iterations": 3000,
+    "train_size": 640
+  },
+  "results": {
+    "slices": [
+      {
+        "snr_slice_db": -15,
+        "occupied_channels": 83,
+        "idle_channels": 77,
+        "energy": {
+          "pd": {
+            "value": 0.0963855421686747,
+            "hits": 8,
+            "trials": 83,
+            "ci95": [
+              0.049652740103997964,
+              0.17882636580804556
+            ]
+          },
+          "pfa": {
+            "value": 0.06493506493506493,
+            "hits": 5,
+            "trials": 77,
+            "ci95": [
+              0.028053080270151097,
+              0.1431642514410465
+            ]
+          },
+          "auc": 0.6105460804255985
+        },
+        "learned": {
+          "pd": {
+            "value": 0.21686746987951808,
+            "hits": 18,
+            "trials": 83,
+            "ci95": [
+              0.14181562228878725,
+              0.3169682281271239
+            ]
+          },
+          "pfa": {
+            "value": 0.1038961038961039,
+            "hits": 8,
+            "trials": 77,
+            "ci95": [
+              0.05359292337255754,
+              0.19184375176748802
+            ]
+          },
+          "auc": 0.6268189641683618
+        }
+      },
+      {
+        "snr_slice_db": -12,
+        "occupied_channels": 81,
+        "idle_channels": 79,
+        "energy": {
+          "pd": {
+            "value": 0.4444444444444444,
+            "hits": 36,
+            "trials": 81,
+            "ci95": [
+              0.3411955242755319,
+              0.5527242630705089
+            ]
+          },
+          "pfa": {
+            "value": 0.0759493670886076,
+            "hits": 6,
+            "trials": 79,
+            "ci95": [
+              0.035272048244099144,
+              0.1559541698261948
+            ]
+          },
+          "auc": 0.8051258009063916
+        },
+        "learned": {
+          "pd": {
+            "value": 0.6172839506172839,
+            "hits": 50,
+            "trials": 81,
+            "ci95": [
+              0.50841247461049,
+              0.7155346409923121
+            ]
+          },
+          "pfa": {
+            "value": 0.06329113924050633,
+            "hits": 5,
+            "trials": 79,
+            "ci95": [
+              0.02733486470704761,
+              0.13974885241012083
+            ]
+          },
+          "auc": 0.8707610564150648
+        }
+      },
+      {
+        "snr_slice_db": -9,
+        "occupied_channels": 81,
+        "idle_channels": 79,
+        "energy": {
+          "pd": {
+            "value": 0.8395061728395061,
+            "hits": 68,
+            "trials": 81,
+            "ci95": [
+              0.7445295080954448,
+              0.9037384581231935
+            ]
+          },
+          "pfa": {
+            "value": 0.05063291139240506,
+            "hits": 4,
+            "trials": 79,
+            "ci95": [
+              0.019864042642025466,
+              0.12307717352201739
+            ]
+          },
+          "auc": 0.9656196280668855
+        },
+        "learned": {
+          "pd": {
+            "value": 0.9506172839506173,
+            "hits": 77,
+            "trials": 81,
+            "ci95": [
+              0.8797976969460369,
+              0.9806306945805195
+            ]
+          },
+          "pfa": {
+            "value": 0.02531645569620253,
+            "hits": 2,
+            "trials": 79,
+            "ci95": [
+              0.006970367243851347,
+              0.0876858470139404
+            ]
+          },
+          "auc": 0.9895296140021879
+        }
+      },
+      {
+        "snr_slice_db": -6,
+        "occupied_channels": 81,
+        "idle_channels": 79,
+        "energy": {
+          "pd": {
+            "value": 1,
+            "hits": 81,
+            "trials": 81,
+            "ci95": [
+              0.9547219138856311,
+              1
+            ]
+          },
+          "pfa": {
+            "value": 0.02531645569620253,
+            "hits": 2,
+            "trials": 79,
+            "ci95": [
+              0.006970367243851347,
+              0.0876858470139404
+            ]
+          },
+          "auc": 0.9989060790748554
+        },
+        "learned": {
+          "pd": {
+            "value": 1,
+            "hits": 81,
+            "trials": 81,
+            "ci95": [
+              0.9547219138856311,
+              1
+            ]
+          },
+          "pfa": {
+            "value": 0.05063291139240506,
+            "hits": 4,
+            "trials": 79,
+            "ci95": [
+              0.019864042642025466,
+              0.12307717352201739
+            ]
+          },
+          "auc": 0.9990623534927332
+        }
+      },
+      {
+        "snr_slice_db": -3,
+        "occupied_channels": 82,
+        "idle_channels": 78,
+        "energy": {
+          "pd": {
+            "value": 1,
+            "hits": 82,
+            "trials": 82,
+            "ci95": [
+              0.955249375635518,
+              1
+            ]
+          },
+          "pfa": {
+            "value": 0.02564102564102564,
+            "hits": 2,
+            "trials": 78,
+            "ci95": [
+              0.007060093409216851,
+              0.08875270108983235
+            ]
+          },
+          "auc": 1
+        },
+        "learned": {
+          "pd": {
+            "value": 1,
+            "hits": 82,
+            "trials": 82,
+            "ci95": [
+              0.955249375635518,
+              1
+            ]
+          },
+          "pfa": {
+            "value": 0.02564102564102564,
+            "hits": 2,
+            "trials": 78,
+            "ci95": [
+              0.007060093409216851,
+              0.08875270108983235
+            ]
+          },
+          "auc": 1
+        }
+      },
+      {
+        "snr_slice_db": 0,
+        "occupied_channels": 84,
+        "idle_channels": 76,
+        "energy": {
+          "pd": {
+            "value": 1,
+            "hits": 84,
+            "trials": 84,
+            "ci95": [
+              0.95626827092561,
+              0.9999999999999999
+            ]
+          },
+          "pfa": {
+            "value": 0.039473684210526314,
+            "hits": 3,
+            "trials": 76,
+            "ci95": [
+              0.01351463498938519,
+              0.10974787823607768
+            ]
+          },
+          "auc": 1
+        },
+        "learned": {
+          "pd": {
+            "value": 1,
+            "hits": 84,
+            "trials": 84,
+            "ci95": [
+              0.95626827092561,
+              0.9999999999999999
+            ]
+          },
+          "pfa": {
+            "value": 0.05263157894736842,
+            "hits": 4,
+            "trials": 76,
+            "ci95": [
+              0.020655429155888777,
+              0.1276567265488466
+            ]
+          },
+          "auc": 1
+        }
+      },
+      {
+        "snr_slice_db": 3,
+        "occupied_channels": 80,
+        "idle_channels": 80,
+        "energy": {
+          "pd": {
+            "value": 1,
+            "hits": 80,
+            "trials": 80,
+            "ci95": [
+              0.9541818697747756,
+              0.9999999999999999
+            ]
+          },
+          "pfa": {
+            "value": 0.0125,
+            "hits": 1,
+            "trials": 80,
+            "ci95": [
+              0.002209975496026112,
+              0.06746270147356748
+            ]
+          },
+          "auc": 1
+        },
+        "learned": {
+          "pd": {
+            "value": 1,
+            "hits": 80,
+            "trials": 80,
+            "ci95": [
+              0.9541818697747756,
+              0.9999999999999999
+            ]
+          },
+          "pfa": {
+            "value": 0.0125,
+            "hits": 1,
+            "trials": 80,
+            "ci95": [
+              0.002209975496026112,
+              0.06746270147356748
+            ]
+          },
+          "auc": 1
+        }
+      },
+      {
+        "snr_slice_db": 6,
+        "occupied_channels": 82,
+        "idle_channels": 78,
+        "energy": {
+          "pd": {
+            "value": 1,
+            "hits": 82,
+            "trials": 82,
+            "ci95": [
+              0.955249375635518,
+              1
+            ]
+          },
+          "pfa": {
+            "value": 0.05128205128205128,
+            "hits": 4,
+            "trials": 78,
+            "ci95": [
+              0.020121012334116402,
+              0.12456676624606527
+            ]
+          },
+          "auc": 1
+        },
+        "learned": {
+          "pd": {
+            "value": 1,
+            "hits": 82,
+            "trials": 82,
+            "ci95": [
+              0.955249375635518,
+              1
+            ]
+          },
+          "pfa": {
+            "value": 0.01282051282051282,
+            "hits": 1,
+            "trials": 78,
+            "ci95": [
+              0.002266731728779621,
+              0.06910857072970336
+            ]
+          },
+          "auc": 1
+        }
+      }
+    ],
+    "pooled": {
+      "energy": {
+        "pd": {
+          "value": 0.7966360856269113,
+          "hits": 521,
+          "trials": 654,
+          "ci95": [
+            0.7640974047998603,
+            0.8257103593076502
+          ]
+        },
+        "pfa": {
+          "value": 0.04313099041533546,
+          "hits": 27,
+          "trials": 626,
+          "ci95": [
+            0.029809147872037953,
+            0.062025802123207074
+          ]
+        },
+        "auc": 0.9421647077214683
+      },
+      "learned": {
+        "pd": {
+          "value": 0.8470948012232415,
+          "hits": 554,
+          "trials": 654,
+          "ci95": [
+            0.8174913365567886,
+            0.8726445523731334
+          ]
+        },
+        "pfa": {
+          "value": 0.04313099041533546,
+          "hits": 27,
+          "trials": 626,
+          "ci95": [
+            0.029809147872037953,
+            0.062025802123207074
+          ]
+        },
+        "auc": 0.9494924329024631
+      }
+    },
+    "pd_by_signal_type": {
+      "cw": {
+        "energy": {
+          "value": 0.7577639751552795,
+          "hits": 122,
+          "trials": 161,
+          "ci95": [
+            0.6860782495122446,
+            0.8174358576989098
+          ]
+        },
+        "learned": {
+          "value": 0.8944099378881988,
+          "hits": 144,
+          "trials": 161,
+          "ci95": [
+            0.8374135516466839,
+            0.933023696736649
+          ]
+        },
+        "channels": 161
+      },
+      "fsk": {
+        "energy": {
+          "value": 0.7888198757763976,
+          "hits": 127,
+          "trials": 161,
+          "ci95": [
+            0.7194206788435681,
+            0.8447577786339907
+          ]
+        },
+        "learned": {
+          "value": 0.8385093167701864,
+          "hits": 135,
+          "trials": 161,
+          "ci95": [
+            0.7738945856205947,
+            0.8873468322832109
+          ]
+        },
+        "channels": 161
+      },
+      "noise_like": {
+        "energy": {
+          "value": 0.8203592814371258,
+          "hits": 137,
+          "trials": 167,
+          "ci95": [
+            0.7551422261906153,
+            0.8711694472208469
+          ]
+        },
+        "learned": {
+          "value": 0.8323353293413174,
+          "hits": 139,
+          "trials": 167,
+          "ci95": [
+            0.7683491603408386,
+            0.8813760335719867
+          ]
+        },
+        "channels": 167
+      },
+      "qpsk": {
+        "energy": {
+          "value": 0.8181818181818182,
+          "hits": 135,
+          "trials": 165,
+          "ci95": [
+            0.7523168064307855,
+            0.8695683673630528
+          ]
+        },
+        "learned": {
+          "value": 0.8242424242424242,
+          "hits": 136,
+          "trials": 165,
+          "ci95": [
+            0.7589825452135306,
+            0.8747480604620952
+          ]
+        },
+        "channels": 165
+      }
+    },
+    "mean_pd": {
+      "energy": 0.7975420199315781,
+      "learned": 0.8480960880559274
+    }
+  },
+  "checks": [
+    {
+      "id": "fixture_integrity",
+      "description": "Every fixture file matches its SHA-256 in fixtures/manifest.json",
+      "passed": true,
+      "detail": "968 files verified"
+    },
+    {
+      "id": "energy_pfa",
+      "description": "energy detector: pooled test Pfa <= 2 x target (0.1)",
+      "passed": true,
+      "detail": "Pfa = 0.0431 (27/626)"
+    },
+    {
+      "id": "energy_pd",
+      "description": "energy detector: Pd >= 0.9 on every slice with SNR >= 0 dB",
+      "passed": true,
+      "detail": "all slices pass"
+    },
+    {
+      "id": "learned_pfa",
+      "description": "learned detector: pooled test Pfa <= 2 x target (0.1)",
+      "passed": true,
+      "detail": "Pfa = 0.0431 (27/626)"
+    },
+    {
+      "id": "learned_pd",
+      "description": "learned detector: Pd >= 0.9 on every slice with SNR >= 0 dB",
+      "passed": true,
+      "detail": "all slices pass"
+    }
+  ],
+  "passed": true
+}

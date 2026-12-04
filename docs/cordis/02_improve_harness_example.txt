@@ -1,0 +1,1 @@
+Improve the SpectrumLens harness. Keep the same input, output, rule and success test. Change: when the energy detector and the learned detector disagree on a channel, set occupied to the learned detector's decision only if its probability is at least 0.9, otherwise follow the energy detector, and say in the explanation which detector was followed and why.

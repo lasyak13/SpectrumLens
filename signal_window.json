@@ -1,0 +1,5 @@
+{
+  "window_size": 256,
+  "hop_size": 128,
+  "window_type": "hann"
+}

@@ -1,0 +1,67 @@
+{
+  "capture_id": "train_snrm03_002",
+  "snr_slice_db": -3,
+  "channels": {
+    "ch0": {
+      "occupied": false,
+      "snr_db": null,
+      "signal_type": null,
+      "bandwidth_hz": null,
+      "bursty": false
+    },
+    "ch1": {
+      "occupied": true,
+      "snr_db": -3,
+      "signal_type": "qpsk",
+      "bandwidth_hz": 98061,
+      "bursty": false
+    },
+    "ch2": {
+      "occupied": false,
+      "snr_db": null,
+      "signal_type": null,
+      "bandwidth_hz": null,
+      "bursty": false
+    },
+    "ch3": {
+      "occupied": false,
+      "snr_db": null,
+      "signal_type": null,
+      "bandwidth_hz": null,
+      "bursty": false
+    },
+    "ch4": {
+      "occupied": true,
+      "snr_db": -3,
+      "signal_type": "fsk",
+      "bandwidth_hz": 116172,
+      "bursty": false
+    },
+    "ch5": {
+      "occupied": true,
+      "snr_db": -3,
+      "signal_type": "qpsk",
+      "bandwidth_hz": 28416,
+      "bursty": false
+    },
+    "ch6": {
+      "occupied": true,
+      "snr_db": -3,
+      "signal_type": "fsk",
+      "bandwidth_hz": 34181,
+      "bursty": false
+    },
+    "ch7": {
+      "occupied": false,
+      "snr_db": null,
+      "signal_type": null,
+      "bandwidth_hz": null,
+      "bursty": false
+    }
+  },
+  "impairments": {
+    "dc_offset": 0.1173,
+    "iq_gain_imbalance": 0.0279,
+    "iq_phase_deg": 1.439
+  }
+}

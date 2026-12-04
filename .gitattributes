@@ -1,0 +1,5 @@
+# Keep text files LF on every OS so reports and hashes are identical on Windows and Linux.
+* text=auto eol=lf
+# Fixtures are hashed byte-for-byte in fixtures/manifest.json: never convert them.
+fixtures/** -text
+*.sigmf-data binary

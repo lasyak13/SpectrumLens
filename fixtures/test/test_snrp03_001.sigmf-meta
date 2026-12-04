@@ -1,0 +1,58 @@
+{
+  "global": {
+    "core:datatype": "ci16_le",
+    "core:sample_rate": 2000000,
+    "core:version": "1.0.0",
+    "core:description": "SpectrumLens synthetic fixture, split=test, SNR slice 3 dB",
+    "spectrumlens:capture_id": "test_snrp03_001",
+    "spectrumlens:channels": [
+      {
+        "id": "ch0",
+        "center_offset_hz": -875000,
+        "bandwidth_hz": 200000
+      },
+      {
+        "id": "ch1",
+        "center_offset_hz": -625000,
+        "bandwidth_hz": 200000
+      },
+      {
+        "id": "ch2",
+        "center_offset_hz": -375000,
+        "bandwidth_hz": 200000
+      },
+      {
+        "id": "ch3",
+        "center_offset_hz": -125000,
+        "bandwidth_hz": 200000
+      },
+      {
+        "id": "ch4",
+        "center_offset_hz": 125000,
+        "bandwidth_hz": 200000
+      },
+      {
+        "id": "ch5",
+        "center_offset_hz": 375000,
+        "bandwidth_hz": 200000
+      },
+      {
+        "id": "ch6",
+        "center_offset_hz": 625000,
+        "bandwidth_hz": 200000
+      },
+      {
+        "id": "ch7",
+        "center_offset_hz": 875000,
+        "bandwidth_hz": 200000
+      }
+    ]
+  },
+  "captures": [
+    {
+      "core:sample_start": 0,
+      "core:frequency": 915000000
+    }
+  ],
+  "annotations": []
+}

@@ -1,0 +1,11 @@
+{
+  "name": "SpectrumLens",
+  "purpose": "Explain recorded radio signals with evidence",
+  "first_demo": "Detect occupied bands in offline recordings",
+  "acceptance_evidence": "Detection and false alarm rates on labelled SNR slices",
+  "graduate_extension": "Compare a learned detector with energy detection",
+  "starting_tools": "DSP library and offline I/Q fixtures",
+  "input": "Recorded or synthetic I/Q samples and sample rate",
+  "editable_unit": "Signal window",
+  "provenance": "Wireless emso and catalog extension"
+}

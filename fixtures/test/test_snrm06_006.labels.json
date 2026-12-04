@@ -1,0 +1,63 @@
+{
+  "capture_id": "test_snrm06_006",
+  "snr_slice_db": -6,
+  "channels": {
+    "ch0": {
+      "occupied": false,
+      "snr_db": null,
+      "signal_type": null,
+      "bandwidth_hz": null,
+      "bursty": false
+    },
+    "ch1": {
+      "occupied": true,
+      "snr_db": -6,
+      "signal_type": "noise_like",
+      "bandwidth_hz": 136752,
+      "bursty": true
+    },
+    "ch2": {
+      "occupied": true,
+      "snr_db": -6,
+      "signal_type": "cw",
+      "bandwidth_hz": 0,
+      "bursty": true
+    },
+    "ch3": {
+      "occupied": true,
+      "snr_db": -6,
+      "signal_type": "cw",
+      "bandwidth_hz": 0,
+      "bursty": false
+    },
+    "ch4": {
+      "occupied": false,
+      "snr_db": null,
+      "signal_type": null,
+      "bandwidth_hz": null,
+      "bursty": false
+    },
+    "ch5": {
+      "occupied": true,
+      "snr_db": -6,
+      "signal_type": "cw",
+      "bandwidth_hz": 0,
+      "bursty": true
+    },
+    "ch6": {
+      "occupied": true,
+      "snr_db": -6,
+      "signal_type": "qpsk",
+      "bandwidth_hz": 55523,
+      "bursty": false
+    },
+    "ch7": {
+      "occupied": false,
+      "snr_db": null,
+      "signal_type": null,
+      "bandwidth_hz": null,
+      "bursty": false
+    }
+  },
+  "impairments": null
+}

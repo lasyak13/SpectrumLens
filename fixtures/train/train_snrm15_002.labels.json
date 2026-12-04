@@ -1,0 +1,63 @@
+{
+  "capture_id": "train_snrm15_002",
+  "snr_slice_db": -15,
+  "channels": {
+    "ch0": {
+      "occupied": false,
+      "snr_db": null,
+      "signal_type": null,
+      "bandwidth_hz": null,
+      "bursty": false
+    },
+    "ch1": {
+      "occupied": true,
+      "snr_db": -15,
+      "signal_type": "fsk",
+      "bandwidth_hz": 104088,
+      "bursty": false
+    },
+    "ch2": {
+      "occupied": true,
+      "snr_db": -15,
+      "signal_type": "noise_like",
+      "bandwidth_hz": 157823,
+      "bursty": true
+    },
+    "ch3": {
+      "occupied": true,
+      "snr_db": -15,
+      "signal_type": "fsk",
+      "bandwidth_hz": 66186,
+      "bursty": false
+    },
+    "ch4": {
+      "occupied": false,
+      "snr_db": null,
+      "signal_type": null,
+      "bandwidth_hz": null,
+      "bursty": false
+    },
+    "ch5": {
+      "occupied": false,
+      "snr_db": null,
+      "signal_type": null,
+      "bandwidth_hz": null,
+      "bursty": false
+    },
+    "ch6": {
+      "occupied": false,
+      "snr_db": null,
+      "signal_type": null,
+      "bandwidth_hz": null,
+      "bursty": false
+    },
+    "ch7": {
+      "occupied": true,
+      "snr_db": -15,
+      "signal_type": "noise_like",
+      "bandwidth_hz": 102440,
+      "bursty": false
+    }
+  },
+  "impairments": null
+}
