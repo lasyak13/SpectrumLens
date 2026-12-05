@@ -147,7 +147,6 @@ export function renderMarkdown(r: AcceptanceReport): string {
   L.push(`- Signal window SHA-256: \`${r.provenance.signal_window_sha256}\``);
   L.push(`- Thresholds: energy ${r.calibration.energy_threshold_db} dB over noise floor; learned logit ${r.calibration.learned_threshold_logit}`);
   L.push(`- Generator ${r.provenance.generator_version}, Node ${r.provenance.node_version}`);
-  L.push(`- Catalog provenance: ${r.harness.provenance}`);
   L.push("");
   return L.join("\n");
 }

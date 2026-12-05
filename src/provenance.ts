@@ -31,7 +31,6 @@ export interface HarnessCard {
   starting_tools: string;
   input: string;
   editable_unit: string;
-  provenance: string;
 }
 
 export function loadHarnessCard(root: string): HarnessCard {

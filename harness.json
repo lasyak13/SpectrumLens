@@ -6,6 +6,5 @@
   "graduate_extension": "Compare a learned detector with energy detection",
   "starting_tools": "DSP library and offline I/Q fixtures",
   "input": "Recorded or synthetic I/Q samples and sample rate",
-  "editable_unit": "Signal window",
-  "provenance": "Wireless emso and catalog extension"
+  "editable_unit": "Signal window"
 }

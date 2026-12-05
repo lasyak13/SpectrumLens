@@ -14,7 +14,6 @@ SpectrumLens takes recorded or synthetic I/Q samples, finds which frequency chan
 | Starting tools | DSP library ([src/dsp](src/dsp)) and offline I/Q fixtures ([fixtures](fixtures)) |
 | Input | Recorded or synthetic I/Q samples and sample rate (SigMF or JSON) |
 | Editable unit | Signal window ([signal_window.json](signal_window.json)) |
-| Provenance | Wireless emso and catalog extension |
 
 New to this? Follow **[docs/STEP_BY_STEP.md](docs/STEP_BY_STEP.md)**. It walks through every command on Windows PowerShell.
 

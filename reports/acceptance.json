@@ -7,12 +7,11 @@
     "graduate_extension": "Compare a learned detector with energy detection",
     "starting_tools": "DSP library and offline I/Q fixtures",
     "input": "Recorded or synthetic I/Q samples and sample rate",
-    "editable_unit": "Signal window",
-    "provenance": "Wireless emso and catalog extension"
+    "editable_unit": "Signal window"
   },
   "provenance": {
     "fixtures_sha256": "59815681561fadfeeb84e27621c2c7b3d396a96c427ab8439479586da66599c4",
-    "code_sha256": "64d3bfcf45a69df3b93642daa385a05fe951298c3a29127e6c02853eaf92c27e",
+    "code_sha256": "e1b05cd548d22fb851a69a97246fb3ef607d562a752385c577f22fc6e8e8ae44",
     "signal_window": {
       "window_size": 256,
       "hop_size": 64,
