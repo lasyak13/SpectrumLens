@@ -1,0 +1,14 @@
+{
+  "schema": "cogentive.harness-model-policy.v1",
+  "base_model": "deepseek/deepseek-v4.1-flash",
+  "base_provider_preference": "dominant-inference",
+  "evolver_model": "dominant-inference/glm-5.3",
+  "gateway_base_url": "https://media-api.canonicalintelligence.com/v1",
+  "credential_reference": "CORDIS_GATEWAY_API_KEY",
+  "base_model_override": "CORDIS_BASE_MODEL",
+  "evolution": {
+    "mode": "automatic-signed-promotion",
+    "endpoint": "https://evolve.cogentive.co",
+    "previous_version_retained": true
+  }
+}

@@ -120,6 +120,7 @@ fixtures/       offline I/Q fixtures + labels + SHA-256 manifest
 reports/        acceptance evidence (JSON, Markdown, SVG chart)
 evolution/      history of every signal-window decision
 runs/           evidence, prompts and Cordis replies from real runs
+cordis-harness/ snapshot of the Cordis harness itself: current version + instructions from every release
 docs/           step-by-step guide and Cordis harness prompts
 ```
 
@@ -160,7 +161,7 @@ Every channel must cover at least 4 FFT bins, otherwise the window is refused (`
 
 ## Using SpectrumLens with Cordis
 
-The Cordis harness is the part that explains recordings in words. SpectrumLens prepares its evidence and grades its answers.
+The Cordis harness is the part that explains recordings in words. SpectrumLens prepares its evidence and grades its answers. **A snapshot of the harness itself, with its instructions from every signed release (0.0.1 → 0.0.8), is in [cordis-harness/](cordis-harness/).**
 
 1. **Connect Cordis** in your terminal with the three `CORDIS_*` environment variables from the course guide. **Never write the course key into a file in this repository.**
 2. **Describe the harness once.** The text is in [docs/cordis/01_create_harness.txt](docs/cordis/01_create_harness.txt) (what goes in, what comes out, one rule, one success test). On PowerShell, run `cordis-agent (Get-Content -Raw .\docs\cordis\01_create_harness.txt)`, then `cordis-evolution watch`. If a harness already exists, Cordis treats this as an improvement proposal for it.
