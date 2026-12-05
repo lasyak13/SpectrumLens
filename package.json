@@ -12,6 +12,7 @@
     "help": "node --disable-warning=ExperimentalWarning src/cli.ts help",
     "verify": "node --disable-warning=ExperimentalWarning src/cli.ts verify",
     "fixtures": "node --disable-warning=ExperimentalWarning src/cli.ts fixtures",
+    "synth": "node --disable-warning=ExperimentalWarning src/cli.ts synth",
     "analyze": "node --disable-warning=ExperimentalWarning src/cli.ts analyze",
     "benchmark": "node --disable-warning=ExperimentalWarning src/cli.ts benchmark",
     "evolve": "node --disable-warning=ExperimentalWarning src/cli.ts evolve",

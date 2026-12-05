@@ -6,8 +6,10 @@ import { parseArgs } from "node:util";
 import { SpectrumLensError, fail } from "./errors.ts";
 import { loadSignalWindow, windowKey, type SignalWindow } from "./dsp/window.ts";
 import { loadCapture } from "./io/capture.ts";
+import { makeSynthetic } from "./synth/make.ts";
 import { generateFixtures, loadLabels, verifyFixtures } from "./io/fixtures.ts";
 import { readTextFile } from "./io/text.ts";
+import { confusion, pdPfa } from "./eval/metrics.ts";
 import { DEFAULT_TARGET_PFA, runAcceptance, writeAcceptance } from "./eval/acceptance.ts";
 import { gate, loadEvolutionData, readHistory, recordDecision, rollback, scoreWindow } from "./evolve/gate.ts";
 import { searchRound } from "./evolve/search.ts";
@@ -25,6 +27,7 @@ const abs = (p: string): string => (resolve(p) === p ? p : join(ROOT, p));
 const HELP = `SpectrumLens: explain recorded radio signals with evidence
 
   npm run verify                         check every fixture against its SHA-256 manifest
+  npm run synth -- --snr=-6 --seed 99    make a NEW labelled test recording in runs/synthetic/
   npm run fixtures                       regenerate the offline I/Q fixtures (deterministic)
   npm run analyze -- <capture>           detect occupied channels in one capture
   npm run benchmark                      acceptance evidence: Pd / Pfa per SNR slice (held-out test split)
@@ -39,11 +42,21 @@ const HELP = `SpectrumLens: explain recorded radio signals with evidence
   npm test                               run the automated test suite
 
 Options: --channels N (captures without a channel plan), --pfa 0.05, --rounds 3, --dry-run,
-         --inline (cordis:prompt puts the evidence in the prompt instead of a file)`;
+         --inline (cordis:prompt puts the evidence in the prompt instead of a file)
+synth:   --snr=DB (required; use = for negative values), --seed N, --mask 01011000 (which of the
+         8 channels are occupied), --types qpsk,cw,fsk,noise_like, --samples 8192, --impairments`;
 
-const { values: opt, positionals } = parseArgs({
+function parseCli() {
+  try {
+    return parseArgs({
   allowPositionals: true,
   options: {
+    snr: { type: "string" },
+    seed: { type: "string" },
+    mask: { type: "string" },
+    types: { type: "string" },
+    samples: { type: "string" },
+    impairments: { type: "boolean" },
     channels: { type: "string" },
     pfa: { type: "string" },
     rounds: { type: "string" },
@@ -52,7 +65,13 @@ const { values: opt, positionals } = parseArgs({
     source: { type: "string" },
     help: { type: "boolean" },
   },
-});
+    });
+  } catch (e) {
+    console.error(`Error [USAGE]: ${(e as Error).message.split("\n").join(" ")}`);
+    process.exit(2);
+  }
+}
+const { values: opt, positionals } = parseCli();
 const [cmd, ...args] = positionals;
 
 const targetPfa = (): number => {
@@ -126,9 +145,31 @@ function main(): void {
       console.log(`Generated ${r.files} fixture files (fixtures sha256 ${r.manifestHash.slice(0, 16)}...)`);
       return;
     }
+    case "synth": {
+      const out = process.env.SPECTRUMLENS_RUNS_DIR ? join(RUNS_DIR, "synthetic") : join(ROOT, "runs", "synthetic");
+      const m = makeSynthetic(out, { snr: opt.snr, seed: opt.seed, mask: opt.mask, types: opt.types, samples: opt.samples, impairments: !!opt.impairments });
+      const rel = (p: string) => (process.env.SPECTRUMLENS_RUNS_DIR ? p : p.slice(ROOT.length + 1));
+      console.log(`Made ${m.capture_id}`);
+      console.log(`  recording: ${rel(m.meta)} (+ .sigmf-data)`);
+      console.log(`  answers:   ${rel(m.labels)}  (only SpectrumLens's scorer reads this)`);
+      console.log(`  occupied:  ${m.occupied.join(", ") || "none"}`);
+      console.log(`\nTry it:\n  npm run analyze -- ${rel(m.meta)}\n  npm run cordis:run -- ${rel(m.meta)}`);
+      return;
+    }
     case "analyze": {
-      const ev = analyze(need(args[0], "capture file"));
+      const capPath = need(args[0], "capture file");
+      const ev = analyze(capPath);
       printEvidence(ev);
+      // If the answers sit next to the recording, score both detectors against them.
+      const labelsPath = capPath.replace(/\.(sigmf-meta|sigmf-data|json)$/i, ".labels.json");
+      if (labelsPath !== capPath && existsSync(labelsPath)) {
+        const labels = loadLabels(labelsPath);
+        const truth = ev.channels.map((c) => labels.channels[c.channel_id]?.occupied ?? false);
+        for (const k of ["energy", "learned"] as const) {
+          const { pd, pfa } = pdPfa(confusion(ev.channels.map((c) => c[k].occupied), truth));
+          console.log(`${k.padEnd(7)} detector vs answers: Pd ${pct(pd.value)} (${pd.hits}/${pd.trials}), Pfa ${pct(pfa.value)} (${pfa.hits}/${pfa.trials})`);
+        }
+      }
       console.log(`\nEvidence saved to ${saveEvidence(ev)}`);
       return;
     }

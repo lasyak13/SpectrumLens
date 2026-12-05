@@ -42,7 +42,7 @@ Mean Pd across slices: energy 82.0%, learned 86.5%.
 ## Provenance
 
 - Fixtures SHA-256: `59815681561fadfeeb84e27621c2c7b3d396a96c427ab8439479586da66599c4`
-- Code SHA-256: `1eda57fe74cea1c6ef3a44da8e70dc7e728ce977f29507cafbad3705d0710170`
+- Code SHA-256: `64d3bfcf45a69df3b93642daa385a05fe951298c3a29127e6c02853eaf92c27e`
 - Signal window SHA-256: `619ee9e2ecdad20de25e6b88c62044edceb47419597900de88ff2b64da44eebf`
 - Thresholds: energy 0.6503 dB over noise floor; learned logit -0.5953
 - Generator 1.0.0, Node v26.14.0

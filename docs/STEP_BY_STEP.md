@@ -49,7 +49,7 @@ You should see: `OK: 968 fixture files match the manifest ...`
 npm test
 ```
 
-You should see 51 tests, each with a ✔, and `fail 0` at the end. This takes about half a minute.
+You should see 54 tests, each with a ✔, and `fail 0` at the end. This takes about half a minute.
 
 ```powershell
 npm run benchmark
@@ -194,6 +194,20 @@ git push
 ```
 
 Your GitHub history now shows the harness evolving step by step, with evidence for each step.
+
+---
+
+## Part 8: Test on brand-new recordings (what a reviewer would do)
+
+Make a recording SpectrumLens has never seen, then analyse it. Both detectors are scored against its answers automatically:
+
+```powershell
+npm run synth -- --snr=-6 --seed 99
+npm run analyze -- runs\synthetic\synth_snrm06_seed99.sigmf-meta
+npm run cordis:run -- runs\synthetic\synth_snrm06_seed99.sigmf-meta
+```
+
+Change `--snr` (always with `=`, for example `--snr=-9`) and `--seed` to get different recordings. The README section "Testing with your own files" explains how to use real recordings too.
 
 ---
 

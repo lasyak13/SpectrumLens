@@ -33,7 +33,7 @@ function sha256(buf: Buffer | string): string {
   return createHash("sha256").update(buf).digest("hex");
 }
 
-function writeSigmf(dir: string, c: SynthCapture, description: string): string[] {
+export function writeSigmf(dir: string, c: SynthCapture, description: string): string[] {
   const data = encodeCi16(c.i, c.q, SAMPLE_SCALE);
   // Refuse to write clipped fixtures.
   for (let k = 0; k < data.length; k += 2) {

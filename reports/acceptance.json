@@ -12,7 +12,7 @@
   },
   "provenance": {
     "fixtures_sha256": "59815681561fadfeeb84e27621c2c7b3d396a96c427ab8439479586da66599c4",
-    "code_sha256": "1eda57fe74cea1c6ef3a44da8e70dc7e728ce977f29507cafbad3705d0710170",
+    "code_sha256": "64d3bfcf45a69df3b93642daa385a05fe951298c3a29127e6c02853eaf92c27e",
     "signal_window": {
       "window_size": 256,
       "hop_size": 64,
