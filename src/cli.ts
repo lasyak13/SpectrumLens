@@ -11,10 +11,16 @@ import { readTextFile } from "./io/text.ts";
 import { DEFAULT_TARGET_PFA, runAcceptance, writeAcceptance } from "./eval/acceptance.ts";
 import { gate, loadEvolutionData, readHistory, recordDecision, rollback, scoreWindow } from "./evolve/gate.ts";
 import { searchRound } from "./evolve/search.ts";
-import { buildEvidence, buildPrompt, checkReply, parseProposal, trainedDetectors, type Evidence } from "./cordis/evidence.ts";
+import { runAgent, resolveAgent } from "./cordis/agent.ts";
+import { buildEvidence, buildFilePrompt, buildHarnessInput, buildInlineJsonPrompt, buildPrompt, checkReply, parseProposal, trainedDetectors, type Evidence } from "./cordis/evidence.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const WINDOW_FILE = join(ROOT, "signal_window.json");
+// Where run artefacts go. Tests point this at a scratch folder so they never touch real runs.
+const RUNS_DIR = process.env.SPECTRUMLENS_RUNS_DIR ?? join(ROOT, "runs");
+/** Path inside the runs folder, shown relative to the project when possible. */
+const runFile = (name: string): string => (process.env.SPECTRUMLENS_RUNS_DIR ? join(RUNS_DIR, name) : join("runs", name));
+const abs = (p: string): string => (resolve(p) === p ? p : join(ROOT, p));
 
 const HELP = `SpectrumLens: explain recorded radio signals with evidence
 
@@ -23,7 +29,8 @@ const HELP = `SpectrumLens: explain recorded radio signals with evidence
   npm run analyze -- <capture>           detect occupied channels in one capture
   npm run benchmark                      acceptance evidence: Pd / Pfa per SNR slice (held-out test split)
   npm run evolve                         let SpectrumLens evolve its signal window (gated on the dev split)
-  npm run cordis:prompt -- <capture>     write the evidence prompt for the Cordis harness
+  npm run cordis:run -- <capture>        send the capture's evidence to the Cordis harness, save the reply, check it
+  npm run cordis:prompt -- <capture>     only write the evidence prompt (to send it yourself)
   npm run cordis:check -- <reply> <evidence.json> [labels.json]
                                          check a Cordis reply against the harness's success test
   npm run propose -- <reply-or-window>   send a proposed signal window through the gate
@@ -31,7 +38,8 @@ const HELP = `SpectrumLens: explain recorded radio signals with evidence
   npm run history                        show the evolution history
   npm test                               run the automated test suite
 
-Options: --channels N (captures without a channel plan), --pfa 0.05, --rounds 3, --dry-run`;
+Options: --channels N (captures without a channel plan), --pfa 0.05, --rounds 3, --dry-run,
+         --inline (cordis:prompt puts the evidence in the prompt instead of a file)`;
 
 const { values: opt, positionals } = parseArgs({
   allowPositionals: true,
@@ -40,6 +48,7 @@ const { values: opt, positionals } = parseArgs({
     pfa: { type: "string" },
     rounds: { type: "string" },
     "dry-run": { type: "boolean" },
+    inline: { type: "boolean" },
     source: { type: "string" },
     help: { type: "boolean" },
   },
@@ -72,9 +81,9 @@ function analyze(path: string): Evidence {
 }
 
 function saveEvidence(ev: Evidence): string {
-  mkdirSync(join(ROOT, "runs"), { recursive: true });
-  const p = join("runs", `evidence_${ev.capture.capture_id}.json`);
-  writeFileSync(join(ROOT, p), JSON.stringify(ev, null, 2) + "\n");
+  mkdirSync(RUNS_DIR, { recursive: true });
+  const p = runFile(`evidence_${ev.capture.capture_id}.json`);
+  writeFileSync(abs(p), JSON.stringify(ev, null, 2) + "\n");
   return p;
 }
 
@@ -198,17 +207,55 @@ function main(): void {
     case "cordis:prompt": {
       const ev = analyze(need(args[0], "capture file"));
       const evPath = saveEvidence(ev);
-      const promptPath = join("runs", `cordis_prompt_${ev.capture.capture_id}.txt`);
-      writeFileSync(join(ROOT, promptPath), buildPrompt(ev));
-      const replyPath = join("runs", `cordis_reply_${ev.capture.capture_id}.txt`);
+      const promptPath = runFile(`cordis_prompt_${ev.capture.capture_id}.txt`);
+      // Default: the harness reads a read-only JSON capture file (its native input).
+      // --inline: put all evidence into the prompt text instead.
+      const inputPath = runFile(`capture_${ev.capture.capture_id}.json`);
+      writeFileSync(abs(inputPath), JSON.stringify(buildHarnessInput(ev), null, 2) + "\n");
+      writeFileSync(abs(promptPath), opt.inline ? buildPrompt(ev) : buildFilePrompt(ev, inputPath));
+      const replyPath = runFile(`cordis_reply_${ev.capture.capture_id}.txt`);
       printEvidence(ev);
-      console.log(`\nEvidence: ${evPath}\nPrompt:   ${promptPath}\n`);
+      console.log(`\nEvidence: ${evPath}\nHarness input (read-only file): ${inputPath}\nPrompt:   ${promptPath}\n`);
       const ps = (p: string) => ".\\" + p.split("/").join("\\");
       console.log("Next, in PowerShell (from the SpectrumLens folder):");
       console.log(`  cordis-agent (Get-Content -Raw ${ps(promptPath)}) | Out-File -Encoding utf8 ${ps(replyPath)}`);
       console.log(`  npm run cordis:check -- ${ps(replyPath)} ${ps(evPath)}`);
       console.log("On macOS/Linux:");
       console.log(`  cordis-agent "$(cat ${promptPath.split("\\").join("/")})" > ${replyPath.split("\\").join("/")}`);
+      return;
+    }
+    case "cordis:run": {
+      const capPath = need(args[0], "capture file");
+      const ev = analyze(capPath);
+      const evPath = saveEvidence(ev);
+      const id = ev.capture.capture_id;
+      const inputPath = runFile(`capture_${id}.json`);
+      writeFileSync(abs(inputPath), JSON.stringify(buildHarnessInput(ev), null, 2) + "\n");
+      const prompt = buildInlineJsonPrompt(ev);
+      const promptPath = runFile(`cordis_prompt_${id}.txt`);
+      writeFileSync(abs(promptPath), prompt);
+      const agent = resolveAgent();
+      console.log(`Capture ${id}: energy says ${ev.summary.energy_occupied.join(", ") || "none"} occupied; learned says ${ev.summary.learned_occupied.join(", ") || "none"}`);
+      console.log(`Cordis agent: ${agent.program} ${agent.args.join(" ")}  (found via ${agent.via})`);
+      if (opt["dry-run"]) {
+        console.log(`Dry run: prompt written to ${promptPath}; Cordis was not called.`);
+        return;
+      }
+      console.log("Sending the evidence to the Cordis harness (this can take a minute) ...");
+      const reply = runAgent(prompt);
+      const replyPath = runFile(`cordis_reply_${id}.txt`);
+      writeFileSync(abs(replyPath), reply);
+      console.log(`\n----- harness reply -----\n${reply.trim()}\n-------------------------\n`);
+      const labelsPath = capPath.replace(/\.(sigmf-meta|sigmf-data|json)$/i, ".labels.json");
+      const labels = existsSync(labelsPath) && labelsPath !== capPath ? loadLabels(labelsPath) : undefined;
+      const res = checkReply(reply, ev, labels);
+      console.log(`Success test (${res.channels_checked} channels): ${res.passed ? "PASS" : "FAIL"}`);
+      for (const p of res.problems) console.log(`  - ${p}`);
+      if (res.vs_labels) {
+        const v = res.vs_labels;
+        console.log(`Against ground truth (checked by SpectrumLens, never shown to the harness): Pd ${pct(v.pd)}, Pfa ${pct(v.pfa)} (tp ${v.tp}, fn ${v.fn}, fp ${v.fp}, tn ${v.tn})`);
+      }
+      console.log(`\nSaved: ${evPath}, ${promptPath}, ${replyPath}`);
       return;
     }
     case "cordis:check": {

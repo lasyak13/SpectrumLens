@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { loadSignalWindow } from "../src/dsp/window.ts";
 import { loadCapture } from "../src/io/capture.ts";
 import { loadLabels } from "../src/io/fixtures.ts";
-import { buildEvidence, buildPrompt, checkReply, extractJsonObjects, parseProposal, trainedDetectors } from "../src/cordis/evidence.ts";
+import { buildEvidence, buildFilePrompt, buildHarnessInput, buildPrompt, checkReply, extractJsonObjects, parseProposal, trainedDetectors } from "../src/cordis/evidence.ts";
 import { codeOf, FIXTURES, ROOT } from "./helpers.ts";
 
 const capPath = join(FIXTURES, "demo", "demo_mixed_p03.sigmf-meta");
@@ -89,4 +89,29 @@ test("window proposals are parsed and validated", () => {
   const bad = { ...goodReply(), proposed_signal_window: { window_size: 500, hop_size: 128, window_type: "hann" } };
   assert.equal(codeOf(() => parseProposal(JSON.stringify(bad))), "WINDOW_SIZE");
   assert.equal(codeOf(() => parseProposal("nothing here")), "NO_PROPOSAL");
+});
+
+test("the read-only harness input file carries measurements only, and its prompt is shell-safe", () => {
+  const input = buildHarnessInput(ev);
+  assert.doesNotMatch(JSON.stringify(input), /ground|truth|label|signal_type|snr_slice|qpsk|fsk|noise_like/i);
+  assert.equal((input.sub_bands as unknown[]).length, 8);
+  const p = buildFilePrompt(ev, "runs\\capture_demo_mixed_p03.json");
+  assert.ok(!p.includes('"'));
+  assert.match(p, /^[\x20-\x7e\n]*$/);
+  assert.ok(p.includes("runs\\capture_demo_mixed_p03.json"));
+});
+
+test("a reply in the harness's older occupied_channels format is scored but fails the success test", () => {
+  const occ = ev.channels.filter((c) => c.energy.occupied).map((c) => ({ channel: c.channel_id, snr_margin: c.snr_db }));
+  const reply = JSON.stringify({ capture_id: "x", occupied_channels: occ, counts: { total: 8 } });
+  const r = checkReply(reply, ev, labels);
+  assert.equal(r.passed, false);
+  assert.match(r.problems[0], /older format/);
+  assert.deepEqual(r.vs_labels, { pd: 1, pfa: 0, tp: 4, fn: 0, fp: 0, tn: 4 });
+});
+
+test("a harness error reply is reported clearly", () => {
+  const r = checkReply('Sorry.\n{"error":"no capture supplied","detail":"x"}', ev);
+  assert.equal(r.passed, false);
+  assert.match(r.problems[0], /no capture supplied/);
 });

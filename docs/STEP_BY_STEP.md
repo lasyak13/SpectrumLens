@@ -49,7 +49,7 @@ You should see: `OK: 968 fixture files match the manifest ...`
 npm test
 ```
 
-You should see 41 tests, each with a ✔, and `fail 0` at the end. This takes about half a minute.
+You should see 51 tests, each with a ✔, and `fail 0` at the end. This takes about half a minute.
 
 ```powershell
 npm run benchmark
@@ -117,31 +117,33 @@ cordis-evolution watch
 
 ## Part 6: Run the harness twice and check it
 
+One command per run. It does four things:
+- measures the recording;
+- sends the evidence (never the answers) to your Cordis harness;
+- saves the reply;
+- checks the reply independently.
+
 **Run 1** (the +3 dB demo):
 
 ```powershell
-npm run cordis:prompt -- fixtures\demo\demo_mixed_p03.sigmf-meta
-cordis-agent (Get-Content -Raw .\runs\cordis_prompt_demo_mixed_p03.txt) | Out-File -Encoding utf8 .\runs\cordis_reply_demo_mixed_p03.txt
-npm run cordis:check -- .\runs\cordis_reply_demo_mixed_p03.txt .\runs\evidence_demo_mixed_p03.json .\fixtures\demo\demo_mixed_p03.labels.json
+npm run cordis:run -- fixtures\demo\demo_mixed_p03.sigmf-meta
 ```
 
-The last command prints whether the reply passed the success test, and the harness's Pd and Pfa against the ground truth. SpectrumLens computes these numbers itself; the harness never sees the labels.
+It prints the harness's reply, then `Success test: PASS` or `FAIL`. After that it prints the harness's Pd and Pfa against the ground truth. SpectrumLens works these out itself; the harness never sees them.
 
 **Run 2** (the weak -9 dB demo):
 
 ```powershell
-npm run cordis:prompt -- fixtures\demo\demo_weak_m09.sigmf-meta
-cordis-agent (Get-Content -Raw .\runs\cordis_prompt_demo_weak_m09.txt) | Out-File -Encoding utf8 .\runs\cordis_reply_demo_weak_m09.txt
-npm run cordis:check -- .\runs\cordis_reply_demo_weak_m09.txt .\runs\evidence_demo_weak_m09.json .\fixtures\demo\demo_weak_m09.labels.json
+npm run cordis:run -- fixtures\demo\demo_weak_m09.sigmf-meta
 ```
 
-Open the two reply files in Notepad (`notepad .\runs\cordis_reply_demo_weak_m09.txt`). Then write **one thing the harness should do better** in `runs\NOTES.md`. For example: "it marked a channel occupied when the detectors disagreed without saying why".
+Everything is saved in `runs\`: the evidence, the exact prompt sent, and the reply. Write **one thing the harness should do better** in `runs\NOTES.md`. For example: "it answered in its old format instead of explaining each channel".
 
 Save your progress to GitHub:
 
 ```powershell
 git add -A
-git commit -m "Cordis harness v0.0.1: two runs with independent checks"
+git commit -m "Cordis harness: two runs with independent checks"
 git push
 ```
 
@@ -159,7 +161,7 @@ cordis-agent (Get-Content -Raw .\docs\cordis\02_improve_harness_example.txt)
 cordis-evolution watch
 ```
 
-3. When the new version appears, press Ctrl+C and repeat **both runs from Part 6**. Compare the `cordis:check` results before and after.
+3. When the new version appears, press Ctrl+C and repeat **both runs from Part 6**. Compare the results before and after.
 4. If the new version is worse, run `cordis-evolution rollback`.
 
 ### 7b. Evolve the signal window (the SpectrumLens gate)
@@ -203,7 +205,7 @@ Your GitHub history now shows the harness evolving step by step, with evidence f
 | `npm` / `node` / `git` / `cordis-agent` is not recognized | Close PowerShell, open a new window, `cd $HOME\SpectrumLens`, and try again. |
 | `Error [FILE_MISSING]` | Check that you're in the SpectrumLens folder (`cd $HOME\SpectrumLens`) and that the file name is right. |
 | `npm run verify` says files are modified | Don't edit anything in `fixtures\`. To restore them, run `git checkout -- fixtures`. |
-| The reply file is empty | Run the `cordis-agent ...` command again without the `\| Out-File ...` part. Copy what it prints into the reply file using Notepad, and save. |
-| Cordis rejects a multi-line prompt | Use `cordis-agent ((Get-Content -Raw .\runs\<prompt file>) -replace "\r?\n", " ")` instead. |
+| `Error [CORDIS_AGENT]` or `[CORDIS_SHIM]` | Send the message and the output of `Get-Content (Get-Command cordis-agent).Source` to whoever is helping you. |
+| `npm run cordis:run -- <capture> --dry-run` | Shows which Cordis program would be called, and writes the prompt, without calling Cordis. |
 | HTTP 503 from DeepSeek | Follow the course guide: retry later, or switch to GLM for that terminal. |
 | `cordis:check` says FAIL | That's a finding, not a crash. Note it in `runs\NOTES.md` and use it for the improvement in Part 7a. |

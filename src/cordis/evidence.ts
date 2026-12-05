@@ -149,6 +149,70 @@ export function buildPrompt(ev: Evidence): string {
   return text;
 }
 
+// ------------------------------------------------------------- file-based input
+/**
+ * The same evidence as a JSON capture with a sub_bands array: the input format the
+ * Cordis harness reads from a read-only file. Contains measurements only, never labels.
+ */
+export function buildHarnessInput(ev: Evidence): Record<string, unknown> {
+  return {
+    capture_id: ev.capture.capture_id,
+    source: "SpectrumLens DSP library, measured from the I/Q samples only",
+    sample_rate_hz: ev.capture.sample_rate_hz,
+    center_freq_hz: ev.capture.center_freq_hz,
+    signal_window: ev.signal_window,
+    target_pfa: ev.calibration.target_pfa,
+    sub_bands: ev.channels.map((c) => ({
+      channel: c.channel_id,
+      center_freq_mhz: c.center_freq_mhz,
+      bandwidth_khz: c.bandwidth_khz,
+      psd: r(ev.analysis.noise_floor_db_per_hz + c.snr_db),
+      noise_floor: ev.analysis.noise_floor_db_per_hz,
+      snr_margin: c.snr_db,
+      peak_snr_db: c.peak_snr_db,
+      crest_db: c.crest_db,
+      spectral_flatness: c.spectral_flatness,
+      temporal_cv: c.temporal_cv,
+      energy_detected: c.energy.occupied,
+      energy_threshold_db: c.energy.threshold_db,
+      learned_detected: c.learned.occupied,
+      learned_probability: c.learned.probability,
+    })),
+    warnings: ev.warnings,
+  };
+}
+
+/** Short, quote-free prompt that points the harness at the read-only capture file. */
+export function buildFilePrompt(ev: Evidence, inputPath: string): string {
+  const L = [
+    `Analyze the SpectrumLens capture in the read-only file ${inputPath} and do not modify it.`,
+    "It is a SpectrumLens object with a sub_bands array. Each sub-band has psd, noise_floor and snr_margin in dB, peak_snr_db, crest_db, spectral_flatness (near 1 means noise-like), temporal_cv, and the decisions of an energy detector (energy_detected) and a learned detector (learned_detected, learned_probability), both calibrated for a " +
+      `${ev.calibration.target_pfa * 100}% false-alarm rate.`,
+    "Rules: use only numbers that appear in the file; never invent measurements; do not claim to know the true answer; say when the two detectors disagree; make no file changes.",
+    `You may suggest one change to the signal window: window_size a power of two from ${SEARCH_MIN_SIZE} to ${SEARCH_MAX_SIZE}, hop_size from 1 to window_size, window_type one of ${WINDOW_TYPES.join(", ")}; otherwise use null.`,
+    "Output exactly one JSON object and nothing else, with keys: capture_id; channels (one entry per sub-band in the same order, each with keys channel_id (the sub-band channel name), occupied (true or false), detectors_agree (true or false), explanation (one sentence citing at least one number from that sub-band)); summary (two sentences); proposed_signal_window (null, or an object with keys window_size, hop_size, window_type, reason).",
+  ];
+  const text = L.join("\n");
+  if (text.includes('"')) fail("PROMPT", "internal error: prompt contains a double quote");
+  return text;
+}
+
+/** Prompt with the capture inline as JSON: the input form the harness handles reliably. */
+export function buildInlineJsonPrompt(ev: Evidence): string {
+  const head = [
+    "Analyze this inline SpectrumLens JSON capture (measured offline from I/Q samples by the SpectrumLens DSP library; already loaded, no file to read).",
+    "Each sub_band has psd, noise_floor and snr_margin in dB, peak_snr_db, crest_db, spectral_flatness (near 1 means noise-like), temporal_cv, and the decisions of an energy detector and a learned detector, both calibrated for a " +
+      `${ev.calibration.target_pfa * 100}% false-alarm rate.`,
+    "Rules: use only numbers that appear in the capture; never invent measurements; do not claim to know the true answer; say when the two detectors disagree; make no file changes.",
+    `You may suggest one change to the signal window: window_size a power of two from ${SEARCH_MIN_SIZE} to ${SEARCH_MAX_SIZE}, hop_size from 1 to window_size, window_type one of ${WINDOW_TYPES.join(", ")}; otherwise use null.`,
+    "Output exactly one JSON object and nothing else, with keys: capture_id; channels (one entry per sub_band in the same order, each with keys channel_id (the sub_band channel name), occupied (true or false), detectors_agree (true or false), explanation (one sentence citing at least one number from that sub_band)); summary (two sentences); proposed_signal_window (null, or an object with keys window_size, hop_size, window_type, reason).",
+    "Capture:",
+  ].join("\n");
+  const text = `${head}\n${JSON.stringify(buildHarnessInput(ev))}`;
+  if (text.length > 30000) fail("PROMPT", `prompt is ${text.length} characters; too long for a Windows command line`);
+  return text;
+}
+
 // ------------------------------------------------------------- reply parsing
 /** Every top-level JSON object embedded in free text (string- and escape-aware). */
 export function extractJsonObjects(text: string): unknown[] {
@@ -229,7 +293,13 @@ export function checkReply(replyText: string, ev: Evidence, labels?: CaptureLabe
   const problems: string[] = [];
   const objs = extractJsonObjects(replyText) as Array<Record<string, unknown>>;
   const report = objs.find((o) => o && Array.isArray(o.channels));
-  if (!report) return { passed: false, problems: ["no JSON object with a channels array found in the reply"], channels_checked: 0 };
+  if (!report) {
+    const native = objs.find((o) => o && Array.isArray(o.occupied_channels));
+    if (native) return checkNativeReply(native, ev, labels);
+    const err = objs.find((o) => o && typeof o.error === "string");
+    const why = err ? ` (the harness reported: ${String(err.error)})` : "";
+    return { passed: false, problems: [`no JSON object with a channels array found in the reply${why}`], channels_checked: 0 };
+  }
   const entries = report.channels as Array<Record<string, unknown>>;
   const byId = new Map<string, Record<string, unknown>[]>();
   for (const e of entries) {
@@ -262,6 +332,31 @@ export function checkReply(replyText: string, ev: Evidence, labels?: CaptureLabe
   }
   const result: ReplyCheck = { passed: problems.length === 0, problems, channels_checked: ev.channels.length };
   if (labels && preds.length) {
+    const cm = confusion(preds, truth);
+    const { pd, pfa } = pdPfa(cm);
+    result.vs_labels = { pd: pd.value, pfa: pfa.value, ...cm };
+  }
+  return result;
+}
+
+/**
+ * The harness's older native report lists only occupied channels (occupied_channels) with
+ * no per-channel explanations. Its occupancy calls can still be scored, but it fails the
+ * success test because channels are not each listed and explained.
+ */
+function checkNativeReply(native: Record<string, unknown>, ev: Evidence, labels?: CaptureLabels): ReplyCheck {
+  const ids = new Set(
+    (native.occupied_channels as Array<Record<string, unknown>>).map((e) => String(e?.channel ?? e?.channel_id ?? e?.id ?? e?.sub_band ?? ""))
+  );
+  const known = new Set(ev.channels.map((c) => c.channel_id));
+  const problems = [
+    "reply uses the harness's older format (occupied_channels) instead of the requested channels array, so channels are not each listed and explained",
+  ];
+  for (const id of ids) if (!known.has(id)) problems.push(`reply mentions unknown channel ${JSON.stringify(id)}`);
+  const result: ReplyCheck = { passed: false, problems, channels_checked: ev.channels.length };
+  if (labels) {
+    const preds = ev.channels.map((c) => ids.has(c.channel_id));
+    const truth = ev.channels.map((c) => labels.channels[c.channel_id]?.occupied ?? false);
     const cm = confusion(preds, truth);
     const { pd, pfa } = pdPfa(cm);
     result.vs_labels = { pd: pd.value, pfa: pfa.value, ...cm };

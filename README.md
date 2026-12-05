@@ -99,7 +99,7 @@ src/eval/       metrics (Pd, Pfa, Wilson CI, AUC), pipeline, acceptance report a
 src/evolve/     evolution gate, automatic search, history and rollback
 src/cordis/     evidence packet, quote-free prompt, reply checker, proposal parser
 src/cli.ts      command line (npm run help)
-test/           41 automated tests (npm test)
+test/           51 automated tests (npm test)
 fixtures/       offline I/Q fixtures + labels + SHA-256 manifest
 reports/        acceptance evidence (JSON, Markdown, SVG chart)
 evolution/      history of every signal-window decision
@@ -115,7 +115,8 @@ docs/           step-by-step guide and Cordis harness prompts
 | `npm run analyze -- <capture>` | Detect occupied channels in one capture (add `--channels N` if the file has no channel plan) |
 | `npm run benchmark` | Acceptance evidence on the held-out test split → `reports/` |
 | `npm run evolve` | Automatic, gated evolution of the signal window (`--dry-run` to preview) |
-| `npm run cordis:prompt -- <capture>` | Write the evidence prompt for the Cordis harness |
+| `npm run cordis:run -- <capture>` | Send a capture's evidence (no labels) to the Cordis harness, save the reply, and check it |
+| `npm run cordis:prompt -- <capture>` | Only write the evidence prompt, to send it yourself |
 | `npm run cordis:check -- <reply> <evidence> [labels]` | Check a Cordis reply against the success test (and ground truth, if given) |
 | `npm run propose -- <reply>` | Send the window the Cordis harness proposed through the gate |
 | `npm run rollback` / `npm run history` | Undo the last accepted window change / show every decision |

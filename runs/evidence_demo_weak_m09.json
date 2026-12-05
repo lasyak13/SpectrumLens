@@ -1,0 +1,230 @@
+{
+  "spectrumlens_evidence_version": "1",
+  "capture": {
+    "capture_id": "demo_weak_m09",
+    "sample_rate_hz": 2000000,
+    "center_freq_hz": 915000000,
+    "num_samples": 8192,
+    "duration_ms": 4.096,
+    "sha256": "ff6a8eeab171e49cd7b7c0e88ad11e0bae0281fdd2b105d463964b889ef5da5f"
+  },
+  "signal_window": {
+    "window_size": 256,
+    "hop_size": 128,
+    "window_type": "hann"
+  },
+  "analysis": {
+    "num_frames": 63,
+    "bin_width_hz": 7812.5,
+    "noise_floor_db_per_hz": -81.38
+  },
+  "calibration": {
+    "target_pfa": 0.05,
+    "calibrated_on": "SpectrumLens train split",
+    "energy_threshold_db": 0.61,
+    "learned_threshold_logit": -0.54
+  },
+  "channels": [
+    {
+      "channel_id": "ch0",
+      "center_freq_mhz": 914.125,
+      "center_offset_khz": -875,
+      "bandwidth_khz": 200,
+      "snr_db": 0.83,
+      "peak_snr_db": 1.5,
+      "crest_db": 0.68,
+      "spectral_flatness": 0.994,
+      "temporal_cv": 0.294,
+      "occupied_fraction": 0,
+      "energy": {
+        "occupied": true,
+        "score_db": 0.83,
+        "threshold_db": 0.61
+      },
+      "learned": {
+        "occupied": false,
+        "probability": 0.31,
+        "score_logit": -0.8,
+        "threshold_logit": -0.54
+      }
+    },
+    {
+      "channel_id": "ch1",
+      "center_freq_mhz": 914.375,
+      "center_offset_khz": -625,
+      "bandwidth_khz": 200,
+      "snr_db": 0.39,
+      "peak_snr_db": 1.37,
+      "crest_db": 0.98,
+      "spectral_flatness": 0.989,
+      "temporal_cv": 0.279,
+      "occupied_fraction": 0,
+      "energy": {
+        "occupied": false,
+        "score_db": 0.39,
+        "threshold_db": 0.61
+      },
+      "learned": {
+        "occupied": false,
+        "probability": 0.155,
+        "score_logit": -1.69,
+        "threshold_logit": -0.54
+      }
+    },
+    {
+      "channel_id": "ch2",
+      "center_freq_mhz": 914.625,
+      "center_offset_khz": -375,
+      "bandwidth_khz": 200,
+      "snr_db": 0.3,
+      "peak_snr_db": 1.51,
+      "crest_db": 1.21,
+      "spectral_flatness": 0.993,
+      "temporal_cv": 0.287,
+      "occupied_fraction": 0,
+      "energy": {
+        "occupied": false,
+        "score_db": 0.3,
+        "threshold_db": 0.61
+      },
+      "learned": {
+        "occupied": false,
+        "probability": 0.178,
+        "score_logit": -1.53,
+        "threshold_logit": -0.54
+      }
+    },
+    {
+      "channel_id": "ch3",
+      "center_freq_mhz": 914.875,
+      "center_offset_khz": -125,
+      "bandwidth_khz": 200,
+      "snr_db": 0.56,
+      "peak_snr_db": 4.42,
+      "crest_db": 3.86,
+      "spectral_flatness": 0.961,
+      "temporal_cv": 0.29,
+      "occupied_fraction": 0.04,
+      "energy": {
+        "occupied": false,
+        "score_db": 0.56,
+        "threshold_db": 0.61
+      },
+      "learned": {
+        "occupied": true,
+        "probability": 0.993,
+        "score_logit": 5,
+        "threshold_logit": -0.54
+      }
+    },
+    {
+      "channel_id": "ch4",
+      "center_freq_mhz": 915.125,
+      "center_offset_khz": 125,
+      "bandwidth_khz": 200,
+      "snr_db": 0.66,
+      "peak_snr_db": 2,
+      "crest_db": 1.35,
+      "spectral_flatness": 0.987,
+      "temporal_cv": 0.283,
+      "occupied_fraction": 0,
+      "energy": {
+        "occupied": true,
+        "score_db": 0.66,
+        "threshold_db": 0.61
+      },
+      "learned": {
+        "occupied": true,
+        "probability": 0.501,
+        "score_logit": 0,
+        "threshold_logit": -0.54
+      }
+    },
+    {
+      "channel_id": "ch5",
+      "center_freq_mhz": 915.375,
+      "center_offset_khz": 375,
+      "bandwidth_khz": 200,
+      "snr_db": 0.86,
+      "peak_snr_db": 3.16,
+      "crest_db": 2.3,
+      "spectral_flatness": 0.977,
+      "temporal_cv": 0.294,
+      "occupied_fraction": 0.04,
+      "energy": {
+        "occupied": true,
+        "score_db": 0.86,
+        "threshold_db": 0.61
+      },
+      "learned": {
+        "occupied": true,
+        "probability": 0.942,
+        "score_logit": 2.79,
+        "threshold_logit": -0.54
+      }
+    },
+    {
+      "channel_id": "ch6",
+      "center_freq_mhz": 915.625,
+      "center_offset_khz": 625,
+      "bandwidth_khz": 200,
+      "snr_db": 0.17,
+      "peak_snr_db": 1.1,
+      "crest_db": 0.92,
+      "spectral_flatness": 0.991,
+      "temporal_cv": 0.281,
+      "occupied_fraction": 0,
+      "energy": {
+        "occupied": false,
+        "score_db": 0.17,
+        "threshold_db": 0.61
+      },
+      "learned": {
+        "occupied": false,
+        "probability": 0.071,
+        "score_logit": -2.58,
+        "threshold_logit": -0.54
+      }
+    },
+    {
+      "channel_id": "ch7",
+      "center_freq_mhz": 915.875,
+      "center_offset_khz": 875,
+      "bandwidth_khz": 200,
+      "snr_db": 0.36,
+      "peak_snr_db": 1.22,
+      "crest_db": 0.86,
+      "spectral_flatness": 0.993,
+      "temporal_cv": 0.251,
+      "occupied_fraction": 0,
+      "energy": {
+        "occupied": false,
+        "score_db": 0.36,
+        "threshold_db": 0.61
+      },
+      "learned": {
+        "occupied": false,
+        "probability": 0.109,
+        "score_logit": -2.1,
+        "threshold_logit": -0.54
+      }
+    }
+  ],
+  "summary": {
+    "energy_occupied": [
+      "ch0",
+      "ch4",
+      "ch5"
+    ],
+    "learned_occupied": [
+      "ch3",
+      "ch4",
+      "ch5"
+    ],
+    "disagreements": [
+      "ch0",
+      "ch3"
+    ]
+  },
+  "warnings": []
+}

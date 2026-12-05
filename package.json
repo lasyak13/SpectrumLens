@@ -18,6 +18,7 @@
     "propose": "node --disable-warning=ExperimentalWarning src/cli.ts propose",
     "rollback": "node --disable-warning=ExperimentalWarning src/cli.ts rollback",
     "history": "node --disable-warning=ExperimentalWarning src/cli.ts history",
+    "cordis:run": "node --disable-warning=ExperimentalWarning src/cli.ts cordis:run",
     "cordis:prompt": "node --disable-warning=ExperimentalWarning src/cli.ts cordis:prompt",
     "cordis:check": "node --disable-warning=ExperimentalWarning src/cli.ts cordis:check",
     "test": "node --disable-warning=ExperimentalWarning --test --test-reporter=spec test/*.test.ts",
